@@ -1,0 +1,31 @@
+{
+  "name": "Laravel + MariaDB",
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "app",
+  "workspaceFolder": "/workspace",
+  "forwardPorts": [8000],
+  "postCreateCommand": "composer install && php artisan key:generate",
+  "remoteUser": "vscode",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "latest"
+    }
+  },
+  "customizations": {
+    "vscode": {
+      "settings": {
+        "php.validate.executablePath": "/usr/local/bin/php"
+      },
+      "extensions": [
+        "bmewburn.vscode-intelephense-client",
+        "onecentlin.laravel5-snippets",
+        "onecentlin.laravel-blade",
+        "ms-azuretools.vscode-docker",
+        "dbcode.dbcode",
+        "esbenp.prettier-vscode",
+        "humao.rest-client",
+        "editorconfig.editorconfig"
+      ]
+    }
+  }
+}
