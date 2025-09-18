@@ -22,10 +22,6 @@ class ChatController extends Controller
         private DeleteChat $deleteChat
     ) {}
 
-    /**
-     * Listar todos os chats do usuário logado
-     *  @var \App\Models\User $user
-     */
     public function index()
     {
 
@@ -36,10 +32,6 @@ class ChatController extends Controller
         return response()->json($chats);
     }
 
-    /**
-     * Criar um novo chat privado com outro usuário
-     * @var \App\Models\User $user
-     */
     public function store(Request $request)
     {
         $request->validate([
@@ -65,9 +57,6 @@ class ChatController extends Controller
         return response()->json($chatLoaded);
     }
 
-    /**
-     * Exibir o chat especificado.
-     */
     public function show(Chat $chat)
     {
         $this->authorizeUserInChat($chat);
@@ -77,9 +66,6 @@ class ChatController extends Controller
         return response()->json($chat);
     }
 
-    /**
-     * Remover o recurso especificado do armazenamento.
-     */
     public function destroy(Chat $chat)
     {
         $chat->load('users:id');
