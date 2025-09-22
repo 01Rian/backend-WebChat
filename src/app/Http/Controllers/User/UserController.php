@@ -11,7 +11,7 @@ use App\Application\UseCases\User\UpdateUser;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 class UserController extends Controller
 {
@@ -23,35 +23,21 @@ class UserController extends Controller
         private UpdateUser $updateUser
     ) {}
 
-    /**
-     * Listar todos os usuários (exceto o usuário logado).
-     *
-     * @return \Illuminate\Http\JsonResponse
-     */
     public function index()
     {
         $users = $this->listAllUsers->execute();
-
-        // Filtrar o usuário logado
         $filteredUsers = array_filter($users, function ($user) {
             return $user->id !== Auth::id();
         });
-
         return response()->json(array_values($filteredUsers));
     }
 
-    /**
-     * Armazenar um novo usuário no banco de dados.
-     *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse
-     */
     public function store(Request $request)
     {
         $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email',
-            'password' => 'required|string|min:8|confirmed',
+            'password' => 'required|string|min:6|confirmed',
         ]);
 
         $user = $this->createUser->execute(
@@ -60,7 +46,6 @@ class UserController extends Controller
             $request->password
         );
 
-        // Login automático após registro
         Auth::login(User::find($user->id));
 
         return response()->json([
@@ -72,23 +57,13 @@ class UserController extends Controller
         ], 201);
     }
 
-    /**
-     * Exibir dados do usuário específico.
-     *
-     * @param \App\Models\User $user
-     * @return \Illuminate\Http\JsonResponse
-     */
     public function show(User $user)
     {
-
-        if (Auth::id() != (int) $user->id) {
-            return response()->json(['message' => 'Não autorizado'], 403);
-        }
 
         $domainUser = $this->getUserById->execute($user->id);
 
         if (!$domainUser) {
-            abort(404, 'Usuário não encontrado.');
+            throw new ModelNotFoundException('Usuário não encontrado.');
         }
 
         return response()->json([
@@ -100,72 +75,52 @@ class UserController extends Controller
         ]);
     }
 
-    /**
-     * Atualizar o usuário especificado no banco de dados.
-     *
-     * @param \Illuminate\Http\Request $request
-     * @param string $id
-     * @return \Illuminate\Http\JsonResponse
-     */
     public function update(Request $request, string $id)
     {
-        if (Auth::id() != (int) $id) {
-            return response()->json(['message' => 'Não autorizado'], 403);
-        }
 
         $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email,' . $id,
-            'password' => 'required|string|min:8',
+            'name' => 'sometimes|string|max:255',
+            'email' => 'sometimes|email|unique:users,email,' . $id,
+            'password' => 'sometimes|string|min:6',
         ]);
 
-        $user = $this->updateUser->execute(
+        $domainUser = $this->getUserById->execute((int) $id);
+        if (!$domainUser) {
+            throw new ModelNotFoundException('Usuário não encontrado.');
+        }
+
+        $updated = $this->updateUser->execute(
             (int) $id,
-            $request->name,
-            $request->email,
-            Hash::make($request->password)
+            $request->has('name') ? $request->name : null,
+            $request->has('email') ? $request->email : null,
+            $request->has('password') ? $request->password : null
         );
 
         return response()->json([
-            'id' => $user->id,
-            'name' => $user->name,
-            'email' => $user->email,
-            'created_at' => $user->createdAt?->toISOString(),
-            'updated_at' => $user->updatedAt?->toISOString(),
+            'id' => $updated->id,
+            'name' => $updated->name,
+            'email' => $updated->email,
+            'created_at' => $updated->createdAt?->toISOString(),
+            'updated_at' => $updated->updatedAt?->toISOString(),
         ]);
     }
 
-    /**
-     * Remover o usuário especificado do banco de dados.
-     *
-     * @param string $id
-     * @return \Illuminate\Http\JsonResponse
-     */
-    public function destroy(string $id)
+    public function destroy(User $user)
     {
-        if (Auth::id() != (int) $id) {
-            return response()->json(['message' => 'Não autorizado'], 403);
-        }
 
-        $this->deleteUser->execute((int) $id);
+        $this->deleteUser->execute((int) $user->id);
 
         return response()->json(['message' => 'Usuário deletado com sucesso']);
     }
 
-    /**
-     * Retornar dados do usuário logado.
-     *
-     * @return \Illuminate\Http\JsonResponse
-     */
     public function me()
     {
-        /** @var \App\Models\User $user */
         $user = Auth::user();
 
         $domainUser = $this->getUserById->execute($user->id);
 
         if (!$domainUser) {
-            return response()->json(['message' => 'Usuário não encontrado'], 404);
+            throw new ModelNotFoundException('Usuário não encontrado.');;
         }
 
         return response()->json([
