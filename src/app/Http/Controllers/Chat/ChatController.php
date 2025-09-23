@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\Controller;
 use Carbon\Carbon;
 use App\Domain\Entities\Chat as DomainChat;
+use Illuminate\Auth\Access\AuthorizationException;
 
 class ChatController extends Controller
 {
@@ -52,7 +53,11 @@ class ChatController extends Controller
         $chat = Chat::find($domainChat->id);
         $chatLoaded = $chat->load('users:id,name,email');
 
-        ChatCreated::dispatch($domainChat, $participantIds);
+        $participants = $chatLoaded->users
+            ->map(fn($u) => ['id' => $u->id, 'name' => $u->name])
+            ->toArray();
+
+        ChatCreated::dispatch($domainChat, $participants);
 
         return response()->json($chatLoaded);
     }
@@ -92,7 +97,7 @@ class ChatController extends Controller
     private function authorizeUserInChat(Chat $chat)
     {
         if (!$chat->users->contains(Auth::id())) {
-            abort(403, 'Você não pertence a este chat.');
+            throw new AuthorizationException('Você não pertence a este chat.');
         }
     }
 }

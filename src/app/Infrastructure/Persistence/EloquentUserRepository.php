@@ -6,6 +6,7 @@ use App\Domain\Entities\User;
 use App\Domain\Repositories\UserRepository;
 use App\Models\User as UserModel;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Hash;
 
 class EloquentUserRepository implements UserRepository
 {
@@ -34,7 +35,7 @@ class EloquentUserRepository implements UserRepository
         $model->fill([
             'name' => $user->name,
             'email' => $user->email,
-            'password' => $user->password,
+            'password' => Hash::make($user->password),
         ]);
         $model->save();
         return $this->mapToEntity($model);
@@ -43,12 +44,19 @@ class EloquentUserRepository implements UserRepository
     public function update(User $user): User
     {
         $model = UserModel::findOrFail($user->id);
-        $model->fill([
+
+        $data = [
             'name' => $user->name,
             'email' => $user->email,
-            'password' => $user->password,
-        ]);
+        ];
+
+        if ($user->password !== null) {
+            $data['password'] = Hash::make($user->password);
+        }
+
+        $model->fill($data);
         $model->save();
+
         return $this->mapToEntity($model);
     }
 

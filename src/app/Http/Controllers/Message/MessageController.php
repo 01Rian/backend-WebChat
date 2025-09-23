@@ -14,6 +14,8 @@ use App\Domain\Entities\Message as DomainMessage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\Controller;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 class MessageController extends Controller
 {
@@ -54,13 +56,13 @@ class MessageController extends Controller
     public function destroy(Chat $chat, Message $message)
     {
         if ($message->chat_id !== $chat->id) {
-            abort(404, 'Mensagem não encontrada neste chat.');
+            throw new ModelNotFoundException('Mensagem não encontrada neste chat.');
         }
 
         $this->authorizeUserInChat($chat);
 
         if ($message->user_id !== Auth::id()) {
-            abort(403, 'Você não pode deletar mensagens de outros usuários.');
+            throw new AuthorizationException('Você não pode deletar mensagens de outros usuários.');
         }
 
         $domainMessage = new DomainMessage(
@@ -82,7 +84,7 @@ class MessageController extends Controller
     private function authorizeUserInChat(Chat $chat)
     {
         if (!$chat->users->contains(Auth::id())) {
-            abort(403, 'Você não pertence a este chat.');
+            throw new AuthorizationException('Você não pertence a este chat.');
         }
     }
 }

@@ -1,6 +1,5 @@
 <?php
 
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Broadcast;
 use App\Http\Controllers\Chat\ChatController;
@@ -15,11 +14,13 @@ Route::middleware(['auth:sanctum'])->group(function () {
 
     // === USER ROUTES ===
     Route::prefix('users')->group(function () {
-        Route::get('/', [UserController::class, 'index']);            // GET /users
-        Route::get('/me', [UserController::class, 'me']);             // GET /users/me
-        Route::get('/{user}', [UserController::class, 'show']);       // GET /users/{id}
-        Route::put('/{user}', [UserController::class, 'update']);     // PUT /users/{id}
-        Route::delete('/{user}', [UserController::class, 'destroy']); // DELETE /users/{id}
+        Route::get('/', [UserController::class, 'index']);                // GET /users
+        Route::get('/me', [UserController::class, 'me']);                 // GET /users/me
+        Route::middleware(['check.user.ownership'])->group(function () {
+            Route::get('/{user}', [UserController::class, 'show']);       // GET /users/{id}
+            Route::put('/{user}', [UserController::class, 'update']);     // PUT /users/{id}
+            Route::delete('/{user}', [UserController::class, 'destroy']); // DELETE /users/{id}
+        });
     });
 
     // === CHAT ROUTES ===
