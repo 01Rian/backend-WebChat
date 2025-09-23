@@ -75,21 +75,21 @@ class Handler extends ExceptionHandler
         if ($exception instanceof AuthenticationException) {
             Log::error('AuthenticationException: ' . $exception->getMessage());
             $status = 401;
-            $payload['message'] = $exception->getMessage() ?: 'Não autenticado.';
+            $payload['message'] = 'Não autenticado.';
             return response()->json($payload, $status);
         }
 
         if ($exception instanceof AuthorizationException) {
             Log::error('AuthorizationException: ' . $exception->getMessage());
             $status = 403;
-            $payload['message'] = $exception->getMessage() ?: 'Não autorizado.';
+            $payload['message'] = 'Não autorizado.';
             return response()->json($payload, $status);
         }
 
         if ($exception instanceof ModelNotFoundException) {
             Log::error('ModelNotFoundException: ' . $exception->getMessage());
             $status = 404;
-            $payload['message'] = $exception->getMessage() ?: 'Recurso não encontrado.';
+            $payload['message'] = 'Recurso não encontrado.';
             return response()->json($payload, $status);
         }
 
