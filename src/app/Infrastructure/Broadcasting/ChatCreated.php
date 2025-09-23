@@ -15,15 +15,15 @@ class ChatCreated implements ShouldBroadcast
 
     public function __construct(
         public Chat $chat,
-        public array $participantIds = []
+        public array $participants = []
     ) {}
 
     public function broadcastOn(): array
     {
         $channels = [];
 
-        foreach ($this->participantIds as $userId) {
-            $channels[] = new PrivateChannel("user.{$userId}");
+        foreach ($this->participants as $participant) {
+            $channels[] = new PrivateChannel("user.{$participant['id']}");
         }
 
         return $channels;
@@ -42,7 +42,7 @@ class ChatCreated implements ShouldBroadcast
             'createdBy' => $this->chat->createdBy,
             'createdAt' => $this->chat->createdAt?->toISOString(),
             'updatedAt' => $this->chat->updatedAt?->toISOString(),
-            'participants' => $this->participantIds,
+            'participants' => $this->participants,
         ];
     }
 }
